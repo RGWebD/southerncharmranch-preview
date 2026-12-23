@@ -93,14 +93,14 @@ if (cloth) {
 
 /* ---------- venue: the view follows what you're reading */
 const view = $('.look-view'); if (view) {
-  const pics = $$('img', view), steps = $$('.look li'); let busy = false;
+  const rest = () => view.classList.add('all'); document.readyState === 'complete' ? rest() : addEventListener('load', rest); const pics = $$('img', view), steps = $$('.look li'); let busy = false;
   const pick = () => { busy = false; const line = innerHeight * (innerWidth < 800 ? .82 : .6); let at = 0; steps.forEach((s, i) => { if (s.getBoundingClientRect().top < line) at = i; }); pics.forEach((p, i) => p.classList.toggle('on', i === at)); };
   addEventListener('scroll', () => { if (!busy) { busy = true; requestAnimationFrame(pick); } }, { passive: true }); pics.forEach(p => p.loading = 'eager'); pick();
 }
 
 /* ---------- weddings: the aisle unrolls as you walk it */
-const runner = $('.runner'); if (runner && !calm.matches) {
-  let queued = false; const roll = () => { queued = false; const r = runner.getBoundingClientRect(); runner.style.setProperty('--p', clamp((innerHeight * .8 - r.top) / r.height, .02).toFixed(4)); };
+const runner = $('.runner'), says = $$('.hours .said-it,.hours h2'); if (runner && !calm.matches) {
+  let queued = false; const roll = () => { queued = false; const r = runner.getBoundingClientRect(); const p = clamp((innerHeight * .8 - r.top) / r.height, .02), end = r.top + p * r.height; const bare = says.map(s => { const b = s.getBoundingClientRect(); return b.top + b.height / 2 > end; }); runner.style.setProperty('--p', p.toFixed(4)); says.forEach((s, i) => s.classList.toggle('bare', bare[i])); };
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(roll); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); roll();
 }
 
@@ -144,7 +144,7 @@ const walls = $$('.wall'); if (walls.length) {
     }
     for (let j = r.length; j > 0; j = cut[j]) { const h = Math.min(high(cut[j], j), j === r.length ? goal * 1.6 : Infinity); for (let k = cut[j]; k < j; k++) it[k].style.flex = `0 0 ${Math.floor(r[k] * h * 100) / 100}px`; }
   };
-  const eye = new ResizeObserver(es => es.forEach(e => pack(e.target))); walls.forEach(w => eye.observe(w));
+  const eye = new ResizeObserver(es => requestAnimationFrame(() => es.forEach(e => pack(e.target)))); walls.forEach(w => eye.observe(w));
   const links = $$('.wall a'), box = $('.box'), big = $('figure img', box), cap = $('p span', box), num = $('p small', box); let shown = links, at = 0, from = null;
   const show = i => { at = (i + shown.length) % shown.length; const a = shown[at], s = $('img', a); big.removeAttribute('srcset'); big.src = a.href; big.width = s.width; big.setAttribute('width', s.getAttribute('width')); big.setAttribute('height', s.getAttribute('height')); big.alt = s.alt; cap.textContent = s.alt; num.textContent = `${at + 1} of ${shown.length}`; [1, -1].forEach(d => { new Image().src = shown[(at + d + shown.length) % shown.length].href; }); };
   links.forEach(a => a.addEventListener('click', e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); from = a; show(shown.indexOf(a)); box.showModal(); root.style.overflow = 'hidden'; }));

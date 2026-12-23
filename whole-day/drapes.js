@@ -5,8 +5,8 @@ window.Drapes = function (cv, o) {
   const COMMON = `precision highp float;
 uniform vec4 R;/*w,h,tie y,time*/uniform vec4 G;/*top,tie,tail widths, folds*/uniform vec3 M;/*open,side,hem y*/uniform vec4 P;/*pointer x,y,push x,strength*/
 const float T=6.28318;
-float width(float v){float vt=R.z/M.z,c=R.x*.5+10.;float a=v<vt?mix(G.x,G.y,pow(v/vt,1.75)):mix(G.y,G.z,1.-pow(1.-(v-vt)/(1.-vt),2.6));
- float lag=v<vt?.62*pow((vt-v)/vt,1.3):.30*pow((v-vt)/(1.-vt),1.6);float k=clamp(M.x*1.62-lag,0.,1.);k=k*k*(3.-2.*k);return mix(c,a,k);}
+float width(float v){float vt=R.z/M.z,c=R.x*.5+10.;float a=v<vt?mix(G.x,G.y,pow(clamp(v/vt,1e-4,1.),1.75)):mix(G.y,G.z,1.-pow(clamp(1.-(v-vt)/(1.-vt),1e-4,1.),2.6));
+ float lag=v<vt?.62*pow(max((vt-v)/vt,1e-4),1.3):.30*pow(max((v-vt)/(1.-vt),1e-4),1.6);float k=clamp(M.x*1.62-lag,0.,1.);k=k*k*(3.-2.*k);return mix(c,a,k);}
 vec3 cloth(vec2 q){float u=q.x,v=q.y,w=width(v),lam=w/G.w,L=(R.x*.5+10.)/G.w*1.10,gat=clamp(1.-w/(R.x*.5+10.),0.,1.);
  float slack=clamp((w-G.y)/(R.x*.25),0.,1.),br=sin(R.w*.55+v*3.6+M.y*1.3)*.6+sin(R.w*.93+v*6.+u*2.)*.4;
  float th=T*(G.w*u+.34*sin(u*8.3+M.y*2.)+.2*sin(u*17.+1.)+slack*(.10*sin(v*3.1+u*6.)+.05*br));
