@@ -132,26 +132,26 @@ const table = $('.table'); if (table) {
 }
 
 /* ---------- gallery */
-const wall = $('.wall'); if (wall) {
+const walls = $$('.wall'); if (walls.length) {
   // even rows: break the photos where each row lands closest to the target height, uncropped
-  const pack = () => {
+  const pack = wall => { if (!wall.clientWidth) return;
     const st = getComputedStyle(wall), gap = parseFloat(st.columnGap), W = wall.clientWidth - 2 * parseFloat(st.paddingLeft) - 1, goal = clamp(W * .27, 190, 390);
     const it = $$('a', wall).filter(a => !a.hidden), r = it.map(a => +a.style.getPropertyValue('--r')), best = [0], cut = [0];
     const high = (i, j) => (W - gap * (j - i - 1)) / r.slice(i, j).reduce((a, b) => a + b, 0);
     for (let j = 1; j <= r.length; j++) {
       best[j] = Infinity;
-      for (let i = Math.max(0, j - 7); i < j; i++) { const h = high(i, j), c = best[i] + (j === r.length && h > goal ? .1 : Math.pow(Math.log(h / goal), 2)); if (c < best[j]) { best[j] = c; cut[j] = i; } }
+      for (let i = Math.max(0, j - 7); i < j; i++) { const h = high(i, j), c = best[i] + Math.pow(Math.log(h / goal), 2); if (c < best[j]) { best[j] = c; cut[j] = i; } }
     }
-    for (let j = r.length; j > 0; j = cut[j]) { const h = Math.min(high(cut[j], j), j === r.length ? goal * 1.25 : Infinity); for (let k = cut[j]; k < j; k++) it[k].style.flex = `0 0 ${Math.floor(r[k] * h * 100) / 100}px`; }
+    for (let j = r.length; j > 0; j = cut[j]) { const h = Math.min(high(cut[j], j), j === r.length ? goal * 1.6 : Infinity); for (let k = cut[j]; k < j; k++) it[k].style.flex = `0 0 ${Math.floor(r[k] * h * 100) / 100}px`; }
   };
-  new ResizeObserver(pack).observe(wall);
-  const links = $$('a', wall), box = $('.box'), big = $('figure img', box), cap = $('p span', box), num = $('p small', box); let shown = links, at = 0, from = null;
+  const eye = new ResizeObserver(es => es.forEach(e => pack(e.target))); walls.forEach(w => eye.observe(w));
+  const links = $$('.wall a'), box = $('.box'), big = $('figure img', box), cap = $('p span', box), num = $('p small', box); let shown = links, at = 0, from = null;
   const show = i => { at = (i + shown.length) % shown.length; const a = shown[at], s = $('img', a); big.removeAttribute('srcset'); big.src = a.href; big.width = s.width; big.setAttribute('width', s.getAttribute('width')); big.setAttribute('height', s.getAttribute('height')); big.alt = s.alt; cap.textContent = s.alt; num.textContent = `${at + 1} of ${shown.length}`; [1, -1].forEach(d => { new Image().src = shown[(at + d + shown.length) % shown.length].href; }); };
   links.forEach(a => a.addEventListener('click', e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); from = a; show(shown.indexOf(a)); box.showModal(); root.style.overflow = 'hidden'; }));
   box.addEventListener('close', () => { root.style.overflow = ''; (shown[at] || from).focus(); }); $('.x', box).addEventListener('click', () => box.close()); $('.prev', box).addEventListener('click', () => show(at - 1)); $('.next', box).addEventListener('click', () => show(at + 1));
   box.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); }); box.addEventListener('click', e => { if (e.target === box || e.target.tagName === 'FIGURE') box.close(); });
   let x0 = null; box.addEventListener('pointerdown', e => { x0 = e.clientX; }); box.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 45) show(at + (e.clientX < x0 ? 1 : -1)); x0 = null; });
-  $$('.filters button').forEach(b => b.addEventListener('click', () => { $$('.filters button').forEach(o => o.setAttribute('aria-pressed', o === b)); const go = () => { links.forEach(a => a.hidden = !!b.dataset.f && a.dataset.c !== b.dataset.f); shown = links.filter(a => !a.hidden); pack(); }; document.startViewTransition && !calm.matches ? document.startViewTransition(go) : go(); }));
+  $$('.filters button').forEach(b => b.addEventListener('click', () => { $$('.filters button').forEach(o => o.setAttribute('aria-pressed', o === b)); const go = () => { $$('.set').forEach(s => s.hidden = !!b.dataset.f && s.dataset.c !== b.dataset.f); $$('.part').forEach(p => p.hidden = !$('.set:not([hidden])', p)); shown = links.filter(a => !a.closest('[hidden]')); walls.forEach(pack); }; document.startViewTransition && !calm.matches ? document.startViewTransition(go) : go(); }));
 }
 
 /* ---------- visit: the note writes itself into an email */
